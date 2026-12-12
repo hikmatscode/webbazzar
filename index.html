@@ -431,7 +431,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;op
   window.__snow = { start, stop, setDark: d => { dark = !!d; start(); } };
 })();
 
-const WA_NUMBER = "6287808545994"; // nomor WhatsApp booth (format 62...)
+// Nomor WhatsApp booth: 087808545994 -> format internasional 6287808545994
+const WA_NUMBER = "6287808545994";
 const $ = id => document.getElementById(id);
 const rp = n => "Rp" + n.toLocaleString("id-ID");
 const val = id => Math.max(0, parseInt($(id).value) || 0);
@@ -439,6 +440,11 @@ const val = id => Math.max(0, parseInt($(id).value) || 0);
 // Harga: es gabus Rp3.000/pcs, 2 pcs Rp5.000 (kelipatan 2); buah Rp10.000/cup; paket Rp15.000 (2 gabus + 1 buah)
 const HARGA_GABUS = 3000, HARGA_GABUS_2PCS = 5000, HARGA_BUAH = 10000, HARGA_PAKET = 15000;
 const gabusPrice = n => Math.floor(n / 2) * HARGA_GABUS_2PCS + (n % 2) * HARGA_GABUS;
+
+function showWarn(text){
+  $("warn").textContent = text;
+  $("warn").classList.remove("hidden");
+}
 
 function calc(){
   const g = val("gabus"), b = val("buah"), p = val("paket");
@@ -459,7 +465,9 @@ document.querySelectorAll(".step").forEach(btn => btn.addEventListener("click", 
 ["gabus","buah","paket"].forEach(id => $(id).addEventListener("input", calc));
 
 // Tampilkan field lokasi (gedung, lantai, ruang) hanya untuk Delivery
-$("metode").addEventListener("change", () => $("alamatWrap").classList.toggle("hidden", $("metode").value !== "Delivery"));
+$("metode").addEventListener("change", () => {
+  $("alamatWrap").classList.toggle("hidden", $("metode").value !== "Delivery");
+});
 
 // ===== Kirim pesanan via WhatsApp (dengan NIM, lantai, no. ruang kelas) =====
 $("kirim").addEventListener("click", () => {
@@ -477,17 +485,9 @@ $("kirim").addEventListener("click", () => {
   if (delivery && !lantai) kurang.push("Lantai");
   if (delivery && !ruang) kurang.push("No. ruang kelas");
 
-  if (kurang.length) {
-    $("warn").textContent = "Lengkapi dulu: " + kurang.join(", ") + ".";
-    $("warn").classList.remove("hidden");
-    return;
-  }
-  if (!/^\d+$/.test(nim)) {
-    $("warn").textContent = "NIM hanya boleh berisi angka.";
-    $("warn").classList.remove("hidden");
-    return;
-  }
-  if (!r.ok) return;
+  if (kurang.length) { showWarn("Lengkapi dulu: " + kurang.join(", ") + "."); return; }
+  if (!/^\d+$/.test(nim)) { showWarn("NIM hanya boleh berisi angka."); return; }
+  if (!r.ok) return; // pesan peringatan sudah ditampilkan oleh calc()
 
   const lines = ["Halo Gabus & Fresh, saya mau pre-order:", "Nama: " + nama, "NIM: " + nim];
   if (r.g) lines.push("- Es Gabus Pelangi: " + r.g + " pcs (Rp3.000/pcs, 2 pcs Rp5.000)");
@@ -499,8 +499,9 @@ $("kirim").addEventListener("click", () => {
   }
   lines.push("Total: " + rp(r.total), "Pembayaran: QRIS (bukti bayar menyusul)");
 
-  const base = WA_NUMBER.includes("X") ? "https://wa.me/" : "https://wa.me/" + WA_NUMBER;
-  window.open(base + "?text=" + encodeURIComponent(lines.join("\n")), "_blank");
+  const url = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(lines.join("\n"));
+  const w = window.open(url, "_blank");
+  if (!w) window.location.href = url; // jika popup diblokir browser
 });
 
 // ===== Tema siang/malam =====
@@ -558,6 +559,5 @@ const TCOL = ["#FBE3EC", "#E4EDD8", "#FCF0C6", "#E3EDF7"];
 
 // Tombol simpan gambar QRIS
 (function(){ const d = $("qris-dl"), im = $("qris-img"); if (d && im) d.href = im.src; })();
-</script>
-</body>
+</script></body>
 </html>
